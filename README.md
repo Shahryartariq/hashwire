@@ -2,7 +2,7 @@
 
 **Live: [hashwire.vercel.app](https://hashwire.vercel.app)**
 
-Crypto and blockchain news, network by network. Hashwire reads 38 feeds every 15 minutes: crypto newsrooms, the networks' own teams, research and security teams, and exchanges. It tags every story with the blockchains it's about. Pick Bitcoin, Ethereum, Solana or any of 22 networks to read only that network's news, next to its price and 24-hour change.
+Crypto and blockchain news, network by network. Hashwire reads 38 feeds every hour: crypto newsrooms, the networks' own teams, research and security teams, and exchanges. It tags every story with the blockchains it's about. Pick Bitcoin, Ethereum, Solana or any of 22 networks to read only that network's news, next to its price and 24-hour change.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Hashwire front page: a strip of networks with prices, the most covered story in an aubergine band, then the latest crypto news grouped by age" width="72%">
@@ -48,8 +48,8 @@ Prices come from [CoinGecko](https://www.coingecko.com/). Hashwire shows each st
 | UI | React 19, hand-written CSS, Archivo variable font self-hosted and trimmed to the weights and widths in use (57 KB) |
 | Feeds | RSS 2.0, RSS 1.0 and Atom parsed with [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser); text cleaned with [entities](https://github.com/fb55/entities) |
 | Prices | CoinGecko `/simple/price`, one request for every network |
-| Caching | `unstable_cache`: each feed for 15 minutes, prices for 10 minutes |
-| Tests | Vitest (93 unit and API tests), Playwright (86 end-to-end runs on desktop and mobile), axe-core accessibility checks |
+| Caching | `unstable_cache`: the grouped stories in one entry, rebuilt every hour; prices for 10 minutes; reader pages for a day |
+| Tests | Vitest (134 unit and API tests), Playwright (86 end-to-end runs on desktop and mobile), axe-core accessibility checks |
 | CI | GitHub Actions: dependency audit, lint, type check, unit tests, build, end-to-end tests; CodeQL security analysis; Dependabot monthly updates |
 | Hosting | Vercel |
 
@@ -60,7 +60,8 @@ Prices come from [CoinGecko](https://www.coingecko.com/). Hashwire shows each st
 CoinGecko prices ──▶ fetch + validate ───────────────────────────────────────────────────▶ strip, tables, network pages
 ```
 
-- **Each feed and the prices are fetched and cached separately** (`src/lib/feeds.ts`). A slow or broken feed times out after 10 seconds and never holds up the rest. When a feed that worked before starts failing (a 403, a rate limit, a timeout), its last good copy stays up and the sources page says how old it is. If CoinGecko is down, the news still works and the prices are simply left out.
+- **The feeds are read once an hour, not per visit** (`src/lib/load.ts`). One cached entry holds the cleaned, grouped stories; every page view reuses it, and the next refresh runs in the background. A slow or broken feed times out after 10 seconds and never holds up the rest. When a feed that worked before starts failing (a 403, a rate limit, a timeout), its last stories stay up and the sources page says how old they are. If most feeds fail at once, the previous copy stays up. Prices are cached on their own for 10 minutes; if CoinGecko is down, the news still works and the prices are simply left out.
+- **Crawlers skip the pages that cost the most and aren't indexed anyway**: reader views, search results and older-story pages (`robots.ts`).
 - **Everything after the fetch is pure functions with unit tests**: parsing (`parse.ts`), cleaning and filtering (`stories.ts`), network tagging (`networks.ts`), prices (`prices.ts`), topics (`topics.ts`) and grouping (`cluster.ts`).
 - **Feed text and API data are untrusted.** HTML becomes plain text rendered by React. Links must be `http(s)`, tracking parameters are removed, and responses over 5 MB are refused. Price fields that aren't positive finite numbers are dropped.
 - **Feeds get cleaned up per source.** Bitcoin Magazine repeats its name and headline at the start of every summary; CryptoSlate ends each one with "Read the full story on CryptoSlate". Both are stripped. Decrypt's AI stories, The Block's explainers, Cointelegraph's daily round-up and Kraken's event posts are left out.

@@ -92,26 +92,30 @@ export function clusterStories(stories: Story[], sources: Map<string, Source>): 
       .slice(1)
       .map((p) => p.story)
       .sort((a, b) => a.publishedAt - b.publishedAt);
-    const all = [lead, ...rest];
-    const topics: TopicSlug[] = [];
-    const networks: string[] = [];
-    for (const story of all) {
-      for (const topic of story.topics) if (!topics.includes(topic)) topics.push(topic);
-      for (const network of story.networks) if (!networks.includes(network)) networks.push(network);
-    }
-
-    clusters.push({
-      id: lead.id,
-      lead,
-      stories: all,
-      sources: [...new Set(all.map((s) => s.source))],
-      latest: Math.max(...all.map((s) => s.publishedAt)),
-      topics: topics.slice(0, 3),
-      networks: networks.slice(0, 4),
-    });
+    clusters.push(toCluster([lead, ...rest]));
   }
 
   return clusters.sort((a, b) => b.latest - a.latest);
+}
+
+/** A group from its stories, lead first. */
+export function toCluster(stories: Story[]): Cluster {
+  const lead = stories[0];
+  const topics: TopicSlug[] = [];
+  const networks: string[] = [];
+  for (const story of stories) {
+    for (const topic of story.topics) if (!topics.includes(topic)) topics.push(topic);
+    for (const network of story.networks) if (!networks.includes(network)) networks.push(network);
+  }
+  return {
+    id: lead.id,
+    lead,
+    stories,
+    sources: [...new Set(stories.map((s) => s.source))],
+    latest: Math.max(...stories.map((s) => s.publishedAt)),
+    topics: topics.slice(0, 3),
+    networks: networks.slice(0, 4),
+  };
 }
 
 /** The story most sources picked up recently, or the newest one if nothing was widely covered. */

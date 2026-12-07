@@ -6,9 +6,9 @@ import { getWire } from "@/lib/load";
 import { breadcrumbLd, jsonLd, pageMeta } from "@/lib/site";
 import { KIND_LABEL, SOURCES } from "@/lib/sources";
 import { agoLong } from "@/lib/time";
-import type { FeedResult, SourceKind } from "@/lib/types";
+import type { FeedState, SourceKind } from "@/lib/types";
 
-const description = `The ${SOURCES.length} crypto news feeds Hashwire reads every 15 minutes, from newsrooms, network teams, researchers and exchanges, and whether each one is working.`;
+const description = `The ${SOURCES.length} crypto news feeds Hashwire reads every hour, from newsrooms, network teams, researchers and exchanges, and whether each one is working.`;
 
 export const metadata: Metadata = {
   title: { absolute: `The ${SOURCES.length} crypto news sources behind Hashwire` },
@@ -27,7 +27,7 @@ export default async function SourcesPage() {
         <div className="band-inner">
           <h1>Sources</h1>
           <div className="band-intro">
-            <p>The {SOURCES.length} feeds Hashwire reads, checked every 15 minutes. &ldquo;Full text&rdquo; means you can read their posts here.</p>
+            <p>The {SOURCES.length} feeds Hashwire reads, checked every hour. &ldquo;Full text&rdquo; means you can read their posts here.</p>
           </div>
         </div>
       </div>
@@ -38,8 +38,8 @@ export default async function SourcesPage() {
             <ul className="source-list">
               {SOURCES.filter((s) => s.kind === kind).map((source) => {
                 const feed = wire.feeds.find((f) => f.slug === source.slug);
-                const count = feed?.stories.length ?? 0;
-                const readable = feed?.stories.filter((story) => story.read).length ?? 0;
+                const count = feed?.stories ?? 0;
+                const readable = feed?.readable ?? 0;
                 return (
                   <li key={source.slug}>
                     <h3>
@@ -64,7 +64,7 @@ export default async function SourcesPage() {
 }
 
 /** "30 stories · checked 12 minutes ago · full text", or what went wrong. */
-function FeedStatus({ feed, now, count, readable }: { feed?: FeedResult; now: number; count: number; readable: number }) {
+function FeedStatus({ feed, now, count, readable }: { feed?: FeedState; now: number; count: number; readable: number }) {
   if (!feed) return <span>Not checked yet</span>;
   if (feed.stale) {
     return (

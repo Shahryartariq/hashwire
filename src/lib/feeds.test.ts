@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { keepLastGood, readAllFeeds, readCapped, readFeed, readPrices, usingSampleData } from "./feeds";
+import { getPrices, keepLastGood, readAllFeeds, readCapped, readFeed, readPrices, usingSampleData } from "./feeds";
 import type { FeedResult } from "./types";
 import { SOURCES } from "./sources";
 
@@ -89,7 +89,8 @@ describe("sample data", () => {
     vi.stubEnv("NEWS_SAMPLE_DATA", "1");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    const { sample, feeds, prices } = await readAllFeeds();
+    const { sample, feeds } = await readAllFeeds();
+    const prices = await getPrices();
     expect(sample).toBe(true);
     expect(prices.ok).toBe(true);
     expect(prices.byNetwork.ethereum.usd).toBeGreaterThan(0);
