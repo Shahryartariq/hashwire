@@ -17,7 +17,7 @@ function copy(slug: string) {
   const title = `${network.name}${network.symbol ? ` (${network.symbol})` : ""} news and price today`;
   const description = `Latest ${network.name} news from crypto newsrooms${
     SOURCES.some((s) => s.network === slug) ? ` and the ${network.name} team` : ""
-  }, with the ${network.symbol ?? network.name} price and 24-hour change. Updated every 15 minutes.`;
+  }, with the ${network.symbol ?? network.name} price and 24-hour change. Updated every hour.`;
   return { network, title, description };
 }
 

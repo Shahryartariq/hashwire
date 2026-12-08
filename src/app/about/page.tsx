@@ -40,7 +40,7 @@ export default function AboutPage() {
       <div className="page-body prose">
         <h2>Where the news comes from</h2>
         <p>
-          Hashwire reads the public feeds of {SOURCES.length} <Link href="/sources">sources</Link> every 15 minutes:
+          Hashwire reads the public feeds of {SOURCES.length} <Link href="/sources">sources</Link> every hour:
           newsrooms like CoinDesk and The Block, network teams like the Ethereum Foundation and Bitcoin Core, researchers like
           Chainalysis, and exchanges like Kraken.
         </p>

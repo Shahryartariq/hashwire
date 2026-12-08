@@ -65,12 +65,12 @@ export function buildRss({
   ].join("\n");
 }
 
-/** The response for a feed: cached at the edge for 15 minutes, the rhythm of the source feeds. */
+/** The response for a feed: cached at the edge for an hour, the rhythm of the source feeds. */
 export function rssResponse(xml: string): Response {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=3600",
     },
   });
 }

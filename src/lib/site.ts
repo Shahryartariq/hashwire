@@ -3,7 +3,7 @@ export const SITE_NAME = "Hashwire";
 export const TAGLINE = "Crypto and blockchain news, network by network.";
 
 export const SITE_DESCRIPTION =
-  "Crypto news sorted by blockchain: Bitcoin, Ethereum, Solana and 19 more networks, with live prices. From CoinDesk, The Block and more, updated every 15 minutes.";
+  "Crypto news sorted by blockchain: Bitcoin, Ethereum, Solana and 19 more networks, with live prices. From CoinDesk, The Block and more, updated every hour.";
 
 export const AUTHOR = { name: "Muhammad Shehryar", url: "https://github.com/Shahryartariq" };
 export const SOURCE_URL = "https://github.com/Shahryartariq/hashwire";

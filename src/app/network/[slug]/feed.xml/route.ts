@@ -3,7 +3,7 @@ import { networkBySlug } from "@/lib/networks";
 import { buildRss, rssResponse } from "@/lib/rss";
 import { SITE_NAME } from "@/lib/site";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 /** One network's news as RSS, for following Bitcoin or Solana alone in a feed reader. */
 export async function GET(_request: Request, { params }: RouteContext<"/network/[slug]/feed.xml">) {

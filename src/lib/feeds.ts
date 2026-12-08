@@ -12,8 +12,11 @@ import { cleanArticle, readingMinutes, type ReaderText } from "./reader";
 import { safeUrl, urlKey } from "./text";
 import type { FeedResult, Prices, RawItem } from "./types";
 
-/** How often each feed is read again, in seconds. */
-export const REFRESH_SECONDS = 15 * 60;
+/**
+ * How often the feeds are read again, in seconds. Reading and grouping 38 feeds is the expensive part
+ * of the site; every page view in between reuses the result (see getWire in load.ts).
+ */
+export const REFRESH_SECONDS = 60 * 60;
 /** How often prices are read again, in seconds. Ten minutes keeps CoinGecko's free plan comfortable. */
 export const PRICE_SECONDS = 10 * 60;
 
@@ -103,8 +106,8 @@ async function readArticle(slug: string, url: string): Promise<ReaderText | null
   return cleanArticle(item.body, url);
 }
 
-/** Articles are cached for an hour: a post's text rarely changes, and each one is a feed download. */
-const cachedArticle = unstable_cache(readArticle, ["article", "v1"], { revalidate: 3600, tags: ["articles"] });
+/** Articles are cached for a day: a post's text rarely changes, and each one is a feed download. */
+const cachedArticle = unstable_cache(readArticle, ["article", "v1"], { revalidate: 24 * 60 * 60, tags: ["articles"] });
 
 /** A story's text for the reader view, or null when there's nothing to show. Never throws. */
 export async function getArticle(slug: string, url: string): Promise<ReaderText | null> {
@@ -114,42 +117,6 @@ export async function getArticle(slug: string, url: string): Promise<ReaderText 
     console.error(`[reader] ${slug}: ${reason(error)}`);
     return null;
   }
-}
-
-/**
- * Each feed's cleaned stories are cached on their own for 15 minutes, so one slow or broken
- * feed never holds up the others. The cached value is small; the raw XML (up to a few MB) isn't stored.
- */
-const cachedFeed = unstable_cache(readFeed, ["feed", "v1"], { revalidate: REFRESH_SECONDS, tags: ["feeds"] });
-
-/**
- * The last copy of a feed that loaded. It refreshes from `cachedFeed` (so it never downloads
- * anything itself) and throws when the latest attempt failed: a fresh entry is then not stored,
- * and a stale one is kept, because Next.js keeps the old value when a background refresh throws.
- */
-const lastGoodFeed = unstable_cache(
-  async (slug: string): Promise<FeedResult> => {
-    const attempt = await cachedFeed(slug);
-    if (!attempt.ok) throw new FeedError(attempt.error ?? "Could not be read");
-    return attempt;
-  },
-  ["feed-good", "v1"],
-  { revalidate: REFRESH_SECONDS, tags: ["feeds"] },
-);
-
-/**
- * A feed's latest attempt; when that failed, the last good copy with `ok: false` and the error,
- * so a source that blocks or times out for an hour keeps its stories instead of vanishing.
- */
-export async function feedWithFallback(slug: string): Promise<FeedResult> {
-  const attempt = await cachedFeed(slug);
-  let good: FeedResult | null = null;
-  try {
-    good = await lastGoodFeed(slug);
-  } catch {
-    // No good copy yet.
-  }
-  return keepLastGood(attempt, good);
 }
 
 /** The latest attempt if it worked, else the last good copy marked as stale. Pure, for tests. */
@@ -202,8 +169,11 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, task: (
 /** How many feeds are downloaded at once. */
 const CONCURRENT_FEEDS = 8;
 
-/** Every source's latest stories and every network's price, and the time they count as "now". */
-export async function readAllFeeds(): Promise<{ now: number; sample: boolean; feeds: FeedResult[]; prices: Prices }> {
+/**
+ * Every source's latest stories, read now, and the time they count as "now". Called once per
+ * refresh by the cached wire, so the feeds themselves aren't cached separately.
+ */
+export async function readAllFeeds(): Promise<{ now: number; sample: boolean; feeds: FeedResult[] }> {
   if (usingSampleData()) {
     const feeds = SOURCES.map((source) => ({
       slug: source.slug,
@@ -211,12 +181,14 @@ export async function readAllFeeds(): Promise<{ now: number; sample: boolean; fe
       fetchedAt: SAMPLE_NOW,
       stories: toStories(source, sampleItems(source.slug), SAMPLE_NOW),
     }));
-    const byNetwork = parsePrices(samplePriceResponse(), SAMPLE_NOW);
-    return { now: SAMPLE_NOW, sample: true, feeds, prices: { ok: true, fetchedAt: SAMPLE_NOW, byNetwork } };
+    return { now: SAMPLE_NOW, sample: true, feeds };
   }
-  const [feeds, prices] = await Promise.all([
-    mapLimit(SOURCES, CONCURRENT_FEEDS, (source) => feedWithFallback(source.slug)),
-    cachedPrices(),
-  ]);
-  return { now: Date.now(), sample: false, feeds, prices };
+  const feeds = await mapLimit(SOURCES, CONCURRENT_FEEDS, (source) => readFeed(source.slug));
+  return { now: Date.now(), sample: false, feeds };
+}
+
+/** Every network's price: cached for ten minutes, apart from the news. */
+export async function getPrices(): Promise<Prices> {
+  if (usingSampleData()) return { ok: true, fetchedAt: SAMPLE_NOW, byNetwork: parsePrices(samplePriceResponse(), SAMPLE_NOW) };
+  return cachedPrices();
 }
