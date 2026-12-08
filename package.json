@@ -15,27 +15,27 @@
   },
   "dependencies": {
     "@fontsource-variable/source-serif-4": "^5.3.1",
-    "@next/third-parties": "^16.4.6",
+    "@next/third-parties": "^16.5.0",
     "entities": "^9.0.0",
     "fast-xml-parser": "^5.12.1",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@playwright/test": "1.63.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.2",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "typescript": "^5",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=20.9"
