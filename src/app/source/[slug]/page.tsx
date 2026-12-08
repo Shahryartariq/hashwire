@@ -14,7 +14,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/sou
   const path = `/source/${source.slug}`;
   const page = readPage((await searchParams).page) ?? 1;
   const title = sourceTitle(source.name);
-  const description = `${source.about} The latest posts, updated every 15 minutes.`;
+  const description = `${source.about} The latest posts, updated every hour.`;
   return {
     title: pagedTitle(title, page),
     description,

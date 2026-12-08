@@ -127,11 +127,28 @@ export interface Prices {
   byNetwork: Record<string, Price>;
 }
 
+/** How one feed did on the last refresh. */
+export interface FeedState {
+  slug: string;
+  /** Whether the latest attempt to read the feed worked. */
+  ok: boolean;
+  /** When its stories were read. */
+  fetchedAt: number;
+  error?: string;
+  /** The latest attempt failed and its stories are the last copy that loaded. */
+  stale?: boolean;
+  /** When the failed attempt was made, for stale copies. */
+  checkedAt?: number;
+  /** Stories it has, and how many of them can be read here. */
+  stories: number;
+  readable: number;
+}
+
 export interface Wire {
   now: number;
   sample: boolean;
   stories: Story[];
   clusters: Cluster[];
-  feeds: FeedResult[];
+  feeds: FeedState[];
   prices: Prices;
 }
